@@ -2672,6 +2672,33 @@ function buildModelOptions(selected) {
   return opts;
 }
 
+// Remove a custom model from localStorage
+function removeCustomModel(modelSlug) {
+  const customModels = getCustomModels().filter(m => m !== modelSlug);
+  localStorage.setItem('sc_custom_models', JSON.stringify(customModels));
+  renderSettingsTiers();
+  renderCustomModelsList();
+}
+
+// Render the list of saved custom models with remove buttons
+function renderCustomModelsList() {
+  const customModels = getCustomModels();
+  const listEl = document.getElementById('customModelsList');
+  if (!listEl) return;
+
+  if (customModels.length === 0) {
+    listEl.textContent = 'None';
+    return;
+  }
+
+  listEl.innerHTML = customModels.map(model =>
+    `<span style="display:inline-flex;align-items:center;gap:6px;background:var(--card-bg);border:1px solid var(--card-border);border-radius:var(--rs);padding:4px 8px;margin:2px">
+      <span style="font-family:var(--font-m);font-size:11px">${model}</span>
+      <button class="history-action-btn" onclick="removeCustomModel('${model}')" style="padding:2px 6px;font-size:10px;color:var(--coral);border-color:var(--coral-light)">×</button>
+    </span>`
+  ).join(' ');
+}
+
 async function renderSettings(){
   document.getElementById('settingsSection').innerHTML=`
     <div class="settings-section">
@@ -2690,6 +2717,7 @@ async function renderSettings(){
       <div class="settings-row"><span class="settings-label">Secondary Model</span><select class="settings-select" id="model-secondary">${buildModelOptions()}</select></div>
       <div class="settings-row"><span class="settings-label">Fallback Model</span><select class="settings-select" id="model-fallback">${buildModelOptions()}</select></div>
       <div class="settings-row"><span class="settings-label">Custom Model (advanced)</span><div style="display:flex;gap:8px;flex:1"><input type="text" id="model-custom" class="settings-input" placeholder="e.g. openai/gpt-4.1" style="flex:1" /><button class="history-action-btn" onclick="addCustomModel()">Add Model</button></div></div>
+      <div class="settings-row" id="custom-models-list"><span class="settings-label">Saved Custom Models</span><span class="settings-value" id="customModelsList" style="font-size:12px;color:var(--text-muted)"></span></div>
       <div class="settings-row"><span class="settings-label"></span><button class="history-action-btn" onclick="saveModelPreferences()">Save Model Preferences</button></div>
       <div class="settings-row"><span class="settings-label">Current</span><span class="settings-value" id="currentModelPrefs">Loading…</span></div>
       <div class="settings-row"><span class="settings-label"></span><button class="history-action-btn" onclick="resetModelPreferences()">Reset to Defaults</button></div>
@@ -2728,6 +2756,7 @@ async function loadModelPreferences() {
     document.getElementById('currentModelPrefs').textContent = 'Failed to load';
     console.error('Failed to load model preferences:', err);
   }
+  renderCustomModelsList();
 }
 
 // Render the current preference values into the inputs
