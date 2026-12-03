@@ -2597,12 +2597,12 @@ function saveProfile(){
 }
 
 // === SETTINGS ===
-// Top free models on OpenRouter (as of Oct 2026), selected for:
+// Default free models on OpenRouter (as of Oct 2026), selected for:
 // - Quality: model size and capabilities
 // - Speed: faster providers/models near top
 // - Availability: confirmed live on OpenRouter
 // Ordered roughly by preference for swim coaching tasks.
-const FREE_MODELS = [
+const DEFAULT_FREE_MODELS = [
   'nvidia/nemotron-3-ultra-550b-a55b:free',     // 1M ctx, strong reasoning
   'nvidia/nemotron-3.5-lightning:free',          // 1M ctx, fast reasoning
   'nvidia/nemotron-3.5-super-vl:free',           // 1M ctx, strong multimodal
@@ -2615,26 +2615,44 @@ const FREE_MODELS = [
   'nvidia/nemotron-3-super-120b-a12b:free',     // 256K ctx, 120B
 ];
 
-// Get custom models saved in localStorage (user-typed models)
-function getCustomModels() {
+// Get all available models from localStorage (built-in + custom)
+// Initializes with DEFAULT_FREE_MODELS on first load
+function getAvailableModels() {
   try {
-    return JSON.parse(localStorage.getItem('sc_custom_models') || '[]');
-  } catch {
-    return [];
+    const stored = localStorage.getItem('sc_available_models');
+    if (stored) {
+      return JSON.parse(stored);
+    }
+  } catch {}
+  // First load - initialize with defaults
+  const defaults = [...DEFAULT_FREE_MODELS];
+  localStorage.setItem('sc_available_models', JSON.stringify(defaults));
+  return defaults;
+}
+
+// Save available models to localStorage
+function saveAvailableModels(models) {
+  localStorage.setItem('sc_available_models', JSON.stringify(models));
+  renderSettingsTiers();
+  renderCustomModelsList();
+}
+
+// Add a model to available models
+function addAvailableModel(modelSlug) {
+  const models = getAvailableModels();
+  if (!models.includes(modelSlug) && modelSlug) {
+    models.push(modelSlug);
+    saveAvailableModels(models);
   }
 }
 
-// Save a custom model to localStorage so it persists for dropdown options
-function saveCustomModel(modelId) {
-  const customModels = getCustomModels();
-  const bareSlug = modelId.replace(/^openrouter\//, '');
-  if (!customModels.includes(bareSlug) && bareSlug) {
-    customModels.push(bareSlug);
-    localStorage.setItem('sc_custom_models', JSON.stringify(customModels));
-  }
+// Remove a model from available models
+function removeAvailableModel(modelSlug) {
+  const models = getAvailableModels().filter(m => m !== modelSlug);
+  saveAvailableModels(models);
 }
 
-// Add a model from the custom input field to localStorage + dropdown options
+// Add a model from the custom input field to available models
 function addCustomModel() {
   const input = document.getElementById('model-custom');
   if (!input) return;
@@ -2645,9 +2663,7 @@ function addCustomModel() {
   }
   // Normalize to prefixed form
   const normalized = raw.startsWith('openrouter/') ? raw : `openrouter/${raw}`;
-  saveCustomModel(normalized);
-  // Rebuild all dropdowns with the new model included
-  renderSettingsTiers();
+  addAvailableModel(normalized.replace(/^openrouter\//, ''));
   input.value = '';
   alert(`Added ${normalized} to model list!`);
 }
@@ -2665,36 +2681,34 @@ function renderSettingsTiers() {
 }
 
 function buildModelOptions(selected) {
-  const customModels = getCustomModels();
-  const opts = ['auto', ...FREE_MODELS, ...customModels].map(m =>
+  const availableModels = getAvailableModels();
+  const opts = ['auto', ...availableModels].map(m =>
     `<option value="${m}" ${m === selected ? 'selected' : ''}>${m === 'auto' ? 'Auto (default)' : m}</option>`
   ).join('');
   return opts;
 }
 
-// Remove a custom model from localStorage
-function removeCustomModel(modelSlug) {
-  const customModels = getCustomModels().filter(m => m !== modelSlug);
-  localStorage.setItem('sc_custom_models', JSON.stringify(customModels));
-  renderSettingsTiers();
-  renderCustomModelsList();
+// Remove a model from available models
+function removeAvailableModel(modelSlug) {
+  const models = getAvailableModels().filter(m => m !== modelSlug);
+  saveAvailableModels(models);
 }
 
-// Render the list of saved custom models with remove buttons
+// Render the list of all available models with remove buttons
 function renderCustomModelsList() {
-  const customModels = getCustomModels();
+  const availableModels = getAvailableModels();
   const listEl = document.getElementById('customModelsList');
   if (!listEl) return;
 
-  if (customModels.length === 0) {
+  if (availableModels.length === 0) {
     listEl.textContent = 'None';
     return;
   }
 
-  listEl.innerHTML = customModels.map(model =>
+  listEl.innerHTML = availableModels.map(model =>
     `<span style="display:inline-flex;align-items:center;gap:6px;background:var(--card-bg);border:1px solid var(--card-border);border-radius:var(--rs);padding:4px 8px;margin:2px">
       <span style="font-family:var(--font-m);font-size:11px">${model}</span>
-      <button class="history-action-btn" onclick="removeCustomModel('${model}')" style="padding:2px 6px;font-size:10px;color:var(--coral);border-color:var(--coral-light)">×</button>
+      <button class="history-action-btn" onclick="removeAvailableModel('${model}')" style="padding:2px 6px;font-size:10px;color:var(--coral);border-color:var(--coral-light)">×</button>
     </span>`
   ).join(' ');
 }
@@ -2717,7 +2731,7 @@ async function renderSettings(){
       <div class="settings-row"><span class="settings-label">Secondary Model</span><select class="settings-select" id="model-secondary">${buildModelOptions()}</select></div>
       <div class="settings-row"><span class="settings-label">Fallback Model</span><select class="settings-select" id="model-fallback">${buildModelOptions()}</select></div>
       <div class="settings-row"><span class="settings-label">Custom Model (advanced)</span><div style="display:flex;gap:8px;flex:1"><input type="text" id="model-custom" class="settings-input" placeholder="e.g. openai/gpt-4.1" style="flex:1" /><button class="history-action-btn" onclick="addCustomModel()">Add Model</button></div></div>
-      <div class="settings-row" id="custom-models-list"><span class="settings-label">Saved Custom Models</span><span class="settings-value" id="customModelsList" style="font-size:12px;color:var(--text-muted)"></span></div>
+      <div class="settings-row" id="custom-models-list"><span class="settings-label">Available Models</span><span class="settings-value" id="customModelsList" style="font-size:12px;color:var(--text-muted)"></span></div>
       <div class="settings-row"><span class="settings-label"></span><button class="history-action-btn" onclick="saveModelPreferences()">Save Model Preferences</button></div>
       <div class="settings-row"><span class="settings-label">Current</span><span class="settings-value" id="currentModelPrefs">Loading…</span></div>
       <div class="settings-row"><span class="settings-label"></span><button class="history-action-btn" onclick="resetModelPreferences()">Reset to Defaults</button></div>
