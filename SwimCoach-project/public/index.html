@@ -1674,11 +1674,6 @@ function submitFeedback(){
 let coachMessages=[];
 function openCoachWithWorkout(){
   openCoach();
-  // Send workout context to coach
-  const pool=currentWorkout.poolWorkout||{};
-  const dist=(pool.totalDistance||0);
-  const msg=`I'm looking at my ${currentWorkout.workoutType||'workout'} today: ${dist}m, ${currentWorkout.duration||60}min. What can I ask?`;
-  sendCoachMessage(msg,true);
 }
 function sendCoachMessage(text,isSystem){
   const msgs=document.getElementById('coachMsgs');
