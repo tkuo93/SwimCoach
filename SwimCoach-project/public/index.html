@@ -2747,7 +2747,7 @@ async function renderSettings(){
       <div class="settings-row"><span class="settings-label"></span><a href="/terms-of-use.html" target="_blank" class="history-action-btn" style="text-decoration:none;color:var(--sage);width:auto;padding:6px 12px;display:inline-block">Terms of Use</a></div>
       <div class="settings-row"><span class="settings-label"></span><a href="/cookie-policy.html" target="_blank" class="history-action-btn" style="text-decoration:none;color:var(--sage);width:auto;padding:6px 12px;display:inline-block">Cookie Policy</a></div>
     </div>
-    <div class="settings-row"><span class="settings-label"></span><button class="history-action-btn" onclick="logout()" style="color:var(--coral);border-color:var(--coral-light);font-weight:600">Log Out</button></div>`;
+    <div class="settings-row"><span class="settings-label"></span><button class="btn-outline" onclick="logout()">Log Out</button></div>`;
   await loadModelPreferences();
   checkTelegramStatus();
   initThemeSelector();
@@ -3226,7 +3226,7 @@ function renderLanding(){
         <button class="btn-primary" onclick="startOnboard()">Create New Profile</button>
         <button class="btn-outline" onclick="startQuickWorkout()">Quick Workout</button>
         <div class="login-divider"><span>or</span></div>
-        <button class="btn-outline" onclick="signOut()" style="background: transparent; color: var(--coral); border-color: var(--coral);">
+        <button class="btn-outline" onclick="signOut()">
           <span>Sign Out</span>
         </button>
       `;
