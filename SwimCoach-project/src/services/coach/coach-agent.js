@@ -62,7 +62,6 @@ async function chat({ profile, workout, messages, userMessage, mode = 'general',
   // Sanitize conversation history (user messages only)
   const safeConversationHistory = sanitizeConversationHistory(conversationHistory, { context: mode });
   const tools = getToolDefinitions(mode);
-  const model = sanitizeModel(modelOverride);
   const userPreferences = profile?.modelPreferences || null;
 
   // 2. Agent loop
@@ -75,7 +74,8 @@ async function chat({ profile, workout, messages, userMessage, mode = 'general',
   const actions = [];
 
   for (let i = 0; i < MAX_AGENT_ITERATIONS; i++) {
-    const response = await callLLM(model, agentMessages, tools, mode, userPreferences);
+    // Pass modelOverride directly (not sanitized) so callLLM can detect if it was provided
+    const response = await callLLM(modelOverride, agentMessages, tools, mode, userPreferences);
     const choice = response.choices?.[0];
     if (!choice) throw new Error('No response from LLM');
 

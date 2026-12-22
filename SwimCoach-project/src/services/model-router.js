@@ -67,9 +67,10 @@ function incrementDailyUsage(modelId, tokens = 5000) {
  * @returns {boolean}
  */
 function isRateLimited(modelId) {
-  const limit = DAILY_LIMITS[modelId];
-  if (!limit || limit >= 100000) return false; // Effectively unlimited
-  return getDailyUsage(modelId) >= limit;
+  // Daily limit tracking disabled - it causes false positives due to in-memory
+  // tracking that resets on server restart. OpenRouter's own rate limiting
+  // (handled by openrouter-rate-limiter.js) is sufficient.
+  return false;
 }
 
 /**
