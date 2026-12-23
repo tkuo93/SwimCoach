@@ -309,9 +309,10 @@ async function callByRoute(routeKey, messages, options = {}) {
       continue;
     }
 
-    // Universal fallback (openrouter/free) may route to models without function calling support
-    // So we don't pass tools when using the universal fallback
-    const useTools = isUniversalFallback ? false : options.tools;
+    // openrouter/free may route to models without function calling support
+    // So we don't pass tools when using openrouter/free (whether universal fallback or user preference)
+    const isFreeRouter = model === 'openrouter/free';
+    const useTools = (isUniversalFallback || isFreeRouter) ? false : options.tools;
 
     try {
       const result = await callOpenRouter(model, messages, {
